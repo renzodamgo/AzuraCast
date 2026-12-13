@@ -21,6 +21,9 @@ release channel, you can take advantage of these new features and fixes.
 
 ## Bug Fixes
 
+- Reduced crackling and distortion in the Web DJ, especially in Chromium-based browsers: browser audio processing (echo
+  cancellation, noise suppression, auto gain) is no longer applied to the microphone.
+
 - Fixed media actions on a file or folder also affecting files and folders with similar names, e.g. `Show_A` also
   matching `Show-A`, `show_a` or `Show_AB`:
     - Deleting, renaming or moving a folder no longer changes similarly named folders or their playlist links.

@@ -71,7 +71,9 @@ export const [useProvideWebcasterMicrophone, useInjectWebcasterMicrophone] =
             microphone
                 .start({
                     deviceId: device.value || undefined,
-                    lineIn: false,
+                    // Disable the browser's voice processing (echo cancellation, noise suppression, auto gain),
+                    // which causes crackling and pumping on the broadcast (issue #5116).
+                    lineIn: true,
                 })
                 .catch(() => {
                     notifyError(
