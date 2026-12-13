@@ -9,6 +9,19 @@ export MARIADB_AUTO_UPGRADE=1
 
 source /usr/local/bin/db_entrypoint.sh
 
+# The entrypoint is copied from the official MariaDB image, which hardcodes its own
+# server version in _mariadb_version (i.e. "12.3.4-MariaDB"). This container runs the
+# MariaDB server installed from the MariaDB APT repo instead, which can be a different
+# version, causing the upgrade check to think an upgrade is needed on every boot
+# (temporary server start, system DB backup, mariadb-upgrade, shutdown).
+# Report the version of the server that is actually installed.
+_mariadb_version() {
+    local version
+    version="$(mariadbd --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+-MariaDB' | head -n1)"
+    # If detection fails, an empty value makes the check fall back to running the upgrade.
+    echo -n "$version"
+}
+
 set -- mariadbd
 
 mysql_note "Initial DB setup..."
