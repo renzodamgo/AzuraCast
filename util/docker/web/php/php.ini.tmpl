@@ -12,6 +12,11 @@ opcache.enable_cli=1
 
 {{if eq .Env.APPLICATION_ENV "production"}}
 opcache.revalidate_freq={{ default .Env.PHP_OPCACHE_REVALIDATE_FREQUENCY "60" }}
+
+; CLI processes (cron sync tasks, queue workers, startup commands) don't share OPcache
+; memory, so without a file cache every invocation recompiles the whole app.
+; The directory is recreated empty on every container boot (see 06_php_conf.sh).
+opcache.file_cache=/tmp/php_opcache
 {{end}}
 
 {{if eq .Env.APPLICATION_ENV "development"}}
