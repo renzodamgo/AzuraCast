@@ -44,8 +44,8 @@ final class UptimeWaitCommand extends CommandAbstract
             'interval',
             'i',
             InputOption::VALUE_OPTIONAL,
-            'The delay (in seconds) between retries.',
-            1
+            'The delay (in seconds, fractions allowed) between retries.',
+            0.25
         );
 
         $this->addArgument(
@@ -66,7 +66,7 @@ final class UptimeWaitCommand extends CommandAbstract
 
         $service = Types::string($input->getArgument('service'));
         $timeout = Types::int($input->getOption('timeout'));
-        $interval = Types::int($input->getOption('interval'));
+        $interval = max(0.05, Types::float($input->getOption('interval'), 0.25));
 
         $title = match ($service) {
             'redis' => 'cache service (Redis)',
@@ -79,8 +79,8 @@ final class UptimeWaitCommand extends CommandAbstract
 
         $spinner->start('Waiting...');
 
-        $elapsed = 0;
-        while ($elapsed <= $timeout) {
+        $startTime = microtime(true);
+        while ((microtime(true) - $startTime) <= $timeout) {
             try {
                 $checkReturn = match ($service) {
                     'redis' => $this->checkRedis(),
@@ -98,8 +98,7 @@ final class UptimeWaitCommand extends CommandAbstract
                 }
             }
 
-            sleep($interval);
-            $elapsed += $interval;
+            usleep((int)($interval * 1_000_000));
 
             $spinner->advance();
         }
