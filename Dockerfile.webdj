@@ -8,4 +8,6 @@ COPY . .
 RUN NODE_ENV=production npm run build
 
 FROM ghcr.io/azuracast/azuracast:latest
+# Replace (not merge) the bundled frontend so no stale assets from the base image remain.
+RUN rm -rf /var/azuracast/www/web/static/vite_dist
 COPY --from=frontend --chown=azuracast:azuracast /app/web/static/vite_dist /var/azuracast/www/web/static/vite_dist
