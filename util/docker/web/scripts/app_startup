@@ -12,15 +12,16 @@ uptime_wait db || exit 1
 azuracast_cli azuracast:setup --init || exit 1
 azuracast_cli azuracast:acme:get-certificate || true
 
-# Start PHP-FPM and Centrifugo
-supervisorctl start php-fpm
-supervisorctl start centrifugo
-
-# Delay to allow PHP-FPM to spin up
-sleep 2
-
-# Start nginx
-supervisorctl start nginx
+# Start PHP-FPM, Centrifugo and nginx in parallel.
+# Each "supervisorctl start" blocks for the program's startsecs (1s), so starting them
+# one after another (plus a fixed delay for PHP-FPM) added several seconds to every boot.
+# nginx may briefly answer 502 until PHP-FPM is listening; the uptime_wait below only
+# succeeds once the app responds through nginx, so the remaining services still start
+# after the web stack is ready.
+supervisorctl start php-fpm &
+supervisorctl start centrifugo &
+supervisorctl start nginx &
+wait
 
 # Wait for nginx to be available and not return 502's
 uptime_wait nginx
