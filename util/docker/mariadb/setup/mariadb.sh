@@ -32,6 +32,3 @@ find /etc/mysql/ -name '*.cnf' -print0 \
 printf "[mariadb]\nhost-cache-size=0\nskip-name-resolve\n" > /etc/mysql/mariadb.conf.d/05-skipcache.cnf;
 
 mkdir /docker-entrypoint-initdb.d
-
-cp /bd_build/mariadb/mariadb/db.sql /docker-entrypoint-initdb.d/00-azuracast.sql
-cp /bd_build/mariadb/mariadb/db.cnf.tmpl /etc/mysql/db.cnf.tmpl

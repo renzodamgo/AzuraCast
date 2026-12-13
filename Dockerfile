@@ -20,6 +20,14 @@ FROM ghcr.io/azuracast/icecast-ac:2026-11-30 AS icecast
 #
 FROM mlocati/php-extension-installer AS php-extension-installer
 
+#
+# Shared build helper scripts (prepare/cleanup/etc.), without util/docker/common/scripts,
+# so that editing runtime scripts like my_init doesn't invalidate every install layer.
+#
+FROM scratch AS build-common
+
+COPY ./util/docker/common/*.sh /
+
 # ---
 
 FROM scratch AS dependencies
@@ -49,38 +57,49 @@ ENV TZ="UTC" \
 COPY --link --from=dependencies / /
 
 # Run base build process
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
     bash /bd_build/prepare.sh && \
     bash /bd_build/add_user.sh && \
     bash /bd_build/cleanup.sh
 
 # Build each set of dependencies in their own step for cacheability.
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
-    --mount=type=bind,source=./util/docker/supervisor,target=/bd_build/supervisor,rw \
+# Each step only mounts its own setup scripts; the service's runtime scripts and
+# configuration files are installed afterwards by util/docker/config.sh.
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
+    --mount=type=bind,source=./util/docker/supervisor/setup.sh,target=/bd_build/supervisor/setup.sh \
+    --mount=type=bind,source=./util/docker/supervisor/setup,target=/bd_build/supervisor/setup \
     bash /bd_build/supervisor/setup.sh && \
     bash /bd_build/cleanup.sh
 
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
-    --mount=type=bind,source=./util/docker/stations,target=/bd_build/stations,rw \
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
+    --mount=type=bind,source=./util/docker/stations/setup.sh,target=/bd_build/stations/setup.sh \
+    --mount=type=bind,source=./util/docker/stations/setup,target=/bd_build/stations/setup \
     bash /bd_build/stations/setup.sh && \
     bash /bd_build/cleanup.sh
 
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
-    --mount=type=bind,source=./util/docker/web,target=/bd_build/web,rw \
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
+    --mount=type=bind,source=./util/docker/web/setup.sh,target=/bd_build/web/setup.sh \
+    --mount=type=bind,source=./util/docker/web/setup,target=/bd_build/web/setup \
     bash /bd_build/web/setup.sh && \
     bash /bd_build/cleanup.sh
 
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
-    --mount=type=bind,source=./util/docker/mariadb,target=/bd_build/mariadb,rw \
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
+    --mount=type=bind,source=./util/docker/mariadb/setup.sh,target=/bd_build/mariadb/setup.sh \
+    --mount=type=bind,source=./util/docker/mariadb/setup,target=/bd_build/mariadb/setup \
     bash /bd_build/mariadb/setup.sh && \
     bash /bd_build/cleanup.sh
 
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
-    --mount=type=bind,source=./util/docker/redis,target=/bd_build/redis,rw \
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
+    --mount=type=bind,source=./util/docker/redis/setup.sh,target=/bd_build/redis/setup.sh \
+    --mount=type=bind,source=./util/docker/redis/setup,target=/bd_build/redis/setup \
     bash /bd_build/redis/setup.sh && \
     bash /bd_build/cleanup.sh
 
-RUN --mount=type=bind,source=./util/docker/common,target=/bd_build,rw \
+# Install AzuraCast's scripts, startup scripts, services and config templates.
+RUN --mount=type=bind,source=./util/docker,target=/bd_build \
+    bash /bd_build/config.sh
+
+RUN --mount=type=bind,from=build-common,target=/bd_build,rw \
     bash /bd_build/chown_dirs.sh
 
 # Add built-in docs

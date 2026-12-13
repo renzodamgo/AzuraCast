@@ -11,5 +11,3 @@ pip3 install --no-cache-dir --break-system-packages setuptools supervisor \
 mkdir -p /etc/supervisor
 mkdir -p /etc/supervisor/full.conf.d/
 mkdir -p /etc/supervisor/minimal.conf.d/
-
-cp /bd_build/supervisor/supervisor/supervisord*.conf /etc/supervisor/

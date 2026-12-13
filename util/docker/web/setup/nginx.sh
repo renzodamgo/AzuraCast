@@ -15,11 +15,6 @@ echo -e "Package: *\nPin: origin nginx.org\nPin: release o=nginx\nPin-Priority: 
 apt update
 apt install -y --no-install-recommends nginx
 
-# Install nginx and configuration
-cp /bd_build/web/nginx/proxy_params.conf /etc/nginx/proxy_params
-cp /bd_build/web/nginx/nginx.conf.tmpl /etc/nginx/nginx.conf.tmpl
-cp /bd_build/web/nginx/azuracast.conf.tmpl /etc/nginx/azuracast.conf.tmpl
-
 # Change M3U8 MIME type to "application/x-mpegurl" for broader compatibility.
 sed -i 's#application/vnd.apple.mpegurl#application/x-mpegurl#' /etc/nginx/mime.types
 

@@ -2,5 +2,5 @@
 set -e
 set -x
 
+# Cron files are installed by util/docker/config.sh.
 mkdir -p /etc/cron.d/
-cp -r /bd_build/web/cron/. /etc/cron.d/
