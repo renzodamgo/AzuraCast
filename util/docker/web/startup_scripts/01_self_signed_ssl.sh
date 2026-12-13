@@ -24,9 +24,14 @@ if [ ! -f "$ACME_DIR/ssl.crt" ]; then
         ln -s "$ACME_DIR/acme.key" "$ACME_DIR/ssl.key"
         ln -s "$ACME_DIR/acme.crt" "$ACME_DIR/ssl.crt"
     else
-        # Always generate a new self-signed cert if it's in use.
-        rm -rf "$ACME_DIR/default.key" || true
-        rm -rf "$ACME_DIR/default.crt" || true
+        # Generate a new self-signed cert if it's in use, unless the existing one is still
+        # valid for at least 30 more days (generating a 4096-bit RSA key takes a while
+        # and used to happen on every boot).
+        if [ ! -f "$ACME_DIR/default.key" ] \
+            || ! openssl x509 -checkend 2592000 -noout -in "$ACME_DIR/default.crt" >/dev/null 2>&1; then
+            rm -rf "$ACME_DIR/default.key" || true
+            rm -rf "$ACME_DIR/default.crt" || true
+        fi
 
         if [ ! -f "$ACME_DIR/default.crt" ]; then
             echo "Generating self-signed certificate..."
