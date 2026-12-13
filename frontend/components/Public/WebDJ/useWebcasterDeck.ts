@@ -37,7 +37,7 @@ export type FileRow = {
 
 export const [useProvideWebcasterDeck, useInjectWebcasterDeck] =
     createRequiredInjectionState((side: Side) => {
-        const { mixer, cued, currentMetadata, sendMetadata } =
+        const { mixer, cued, currentMetadata, sendMetadata, duckFactor } =
             useInjectWebcasterMixer();
 
         // taglib.js never calls back on files it cannot parse: those tracks keep their file name.
@@ -56,8 +56,8 @@ export const [useProvideWebcasterDeck, useInjectWebcasterDeck] =
 
         const gain = shallowRef<number>(100);
 
-        watch(gain, (newGain) => {
-            deck.setGain(newGain / 100);
+        watch([gain, duckFactor], ([newGain, newDuckFactor]) => {
+            deck.setGain((newGain / 100) * newDuckFactor);
         });
 
         const levels = shallowRef<WebcasterLevels>(silentLevels);

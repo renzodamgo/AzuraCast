@@ -1,11 +1,11 @@
-import { useEventListener, useTimeoutFn } from "@vueuse/core";
+import { useEventListener, useIntervalFn, useTimeoutFn } from "@vueuse/core";
 import {
     type Cueable,
     Mixer,
     StreamOptions,
     StreamState,
 } from "@webcast.js/webcaster";
-import { computed, shallowRef, watch } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { useNotify } from "~/components/Common/Toasts/useNotify.ts";
 import createRequiredInjectionState from "~/functions/createRequiredInjectionState.ts";
 import { useTranslate } from "~/vendor/gettext";
@@ -22,6 +22,11 @@ export type WebcasterLevels = readonly [left: number, right: number];
 
 // Webcaster floors levels at -60 dBFS
 export const silentLevels: WebcasterLevels = [-60, -60];
+
+const DUCK_TICK_MS = 30;
+const DUCK_HOLD_MS = 500;
+const DUCK_ATTACK_MS = 80;
+const DUCK_RELEASE_MS = 700;
 
 export const [useProvideWebcasterMixer, useInjectWebcasterMixer] =
     createRequiredInjectionState(() => {
@@ -129,6 +134,38 @@ export const [useProvideWebcasterMixer, useInjectWebcasterMixer] =
             }
         });
 
+        // Ducking: lower the playlists while the microphone is picking up sound.
+        const duckEnabled = ref<boolean>(false);
+        const duckAmount = ref<number>(70); // Percent of reduction applied to the playlists.
+        const duckThreshold = ref<number>(-40); // Microphone level (dBFS) that triggers ducking.
+        const micLevel = shallowRef<number>(silentLevels[0]); // Loudest microphone channel (dBFS).
+        const duckFactor = shallowRef<number>(1); // Multiplier applied to playlist gain (1 = no ducking).
+
+        let lastLoud = 0;
+
+        useIntervalFn(() => {
+            const now = performance.now();
+
+            if (duckEnabled.value && micLevel.value > duckThreshold.value) {
+                lastLoud = now;
+            }
+
+            const active = duckEnabled.value && now - lastLoud < DUCK_HOLD_MS;
+            const target = active ? 1 - duckAmount.value / 100 : 1;
+
+            const tau =
+                target < duckFactor.value ? DUCK_ATTACK_MS : DUCK_RELEASE_MS;
+            const next =
+                duckFactor.value +
+                (target - duckFactor.value) *
+                    (1 - Math.exp(-DUCK_TICK_MS / tau));
+            const settled = Math.abs(next - target) < 0.005 ? target : next;
+
+            if (settled !== duckFactor.value) {
+                duckFactor.value = settled;
+            }
+        }, DUCK_TICK_MS);
+
         return {
             mixer,
             cued,
@@ -140,5 +177,10 @@ export const [useProvideWebcasterMixer, useInjectWebcasterMixer] =
             isGlobalCued,
             currentMetadata,
             sendMetadata,
+            duckEnabled,
+            duckAmount,
+            duckThreshold,
+            micLevel,
+            duckFactor,
         };
     });

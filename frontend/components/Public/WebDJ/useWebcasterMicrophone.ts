@@ -13,7 +13,7 @@ import { useTranslate } from "~/vendor/gettext";
 
 export const [useProvideWebcasterMicrophone, useInjectWebcasterMicrophone] =
     createRequiredInjectionState(() => {
-        const { mixer, cued } = useInjectWebcasterMixer();
+        const { mixer, cued, micLevel } = useInjectWebcasterMixer();
 
         const { notifyError } = useNotify();
         const { $gettext } = useTranslate();
@@ -31,6 +31,7 @@ export const [useProvideWebcasterMicrophone, useInjectWebcasterMicrophone] =
         useRafFn(
             () => {
                 levels.value = microphone.levels() ?? silentLevels;
+                micLevel.value = Math.max(...levels.value);
             },
             {
                 immediate: true,
