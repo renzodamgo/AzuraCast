@@ -173,11 +173,18 @@ USER azuracast
 
 WORKDIR /var/azuracast/www
 
+# Install Composer dependencies in their own layer, so that changes to the application
+# code don't invalidate it and re-download every package. Plugin composer.json files are
+# included because the merge plugin reads them during install.
+COPY --chown=azuracast:azuracast composer.json composer.lock ./
+COPY --chown=azuracast:azuracast plugins/ ./plugins/
+
+RUN --mount=type=cache,target=/var/azuracast/.composer/cache,uid=1000,gid=1000 \
+    composer install --no-dev --no-ansi --no-autoloader --no-interaction
+
 COPY --chown=azuracast:azuracast . .
 
-RUN composer install --no-dev --no-ansi --no-autoloader --no-interaction \
-    && composer dump-autoload --optimize --classmap-authoritative \
-    && composer clear-cache
+RUN composer dump-autoload --optimize --classmap-authoritative
 
 USER root
 
